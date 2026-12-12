@@ -18,39 +18,38 @@ import sys
 _USE_REAL = sys.platform == "win32" and not os.environ.get("STC_SIMULATE")
 
 if _USE_REAL:
-    from .win32_api import (  # noqa: F401
-        WinInfo,
-        list_windows,
-        force_foreground,
-        get_foreground_window,
-        title_of,
-        belongs_to_process,
-        is_elevated_above_us,
-        allow_foreground_switch,
-        acquire_instance_mutex,
-        release_instance_mutex,
-        current_layout,
-        layout_of_window,
-        layout_name,
-        load_keyboard_layout,
-        translate_char,
-        needs_altgr,
-        altgr_char_of_vk,
-        send_scan,
-        send_char_scan,
-        send_char_unicode,
-        release_held_modifiers,
-        modifiers_down,
+    from .win32_api import (
         ALT_GR_MIN_DELAY_MS,
         SC_ENTER,
         SC_TAB,
+        WinInfo,
+        acquire_instance_mutex,
+        allow_foreground_switch,
+        altgr_char_of_vk,
+        belongs_to_process,
+        current_layout,
+        force_foreground,
+        get_foreground_window,
+        is_elevated_above_us,
+        layout_name,
+        layout_of_window,
+        list_windows,
+        load_keyboard_layout,
+        modifiers_down,
+        needs_altgr,
+        release_held_modifiers,
+        release_instance_mutex,
+        send_char_scan,
+        send_char_unicode,
+        send_scan,
+        title_of,
+        translate_char,
     )
 
     IS_REAL = True
 
 else:
     from dataclasses import dataclass
-    from typing import Optional
 
     @dataclass
     class WinInfo:
@@ -109,9 +108,9 @@ else:
 
     #: Fenetres factices « lancees en administrateur » (tests) : hwnd -> etat
     #: rendu par is_elevated_above_us (True certain, None probable).
-    _FAKE_ELEVATED: dict[int, Optional[bool]] = {}
+    _FAKE_ELEVATED: dict[int, bool | None] = {}
 
-    def is_elevated_above_us(hwnd: int) -> Optional[bool]:
+    def is_elevated_above_us(hwnd: int) -> bool | None:
         return _FAKE_ELEVATED.get(hwnd, False)
 
     def allow_foreground_switch() -> None:
@@ -142,10 +141,10 @@ else:
         return {0x040C040C: "fr_FR (0x040C)",
                 0x04090409: "en_US (0x0409)"}.get(hkl, f"0x{hkl:08X}")
 
-    def load_keyboard_layout(klid: str) -> Optional[int]:
+    def load_keyboard_layout(klid: str) -> int | None:
         return int(klid, 16) or None
 
-    def translate_char(desired: str, hkl_target: int, hkl_local: int) -> Optional[str]:
+    def translate_char(desired: str, hkl_target: int, hkl_local: int) -> str | None:
         return desired
 
     def needs_altgr(ch: str, hkl_local: int) -> bool:

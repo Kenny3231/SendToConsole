@@ -9,8 +9,14 @@ from __future__ import annotations
 import os
 
 from PySide6.QtWidgets import (
-    QCheckBox, QFileDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton,
-    QVBoxLayout, QWidget,
+    QCheckBox,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QPlainTextEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
 )
 
 from keyboard import backend as w32
@@ -76,7 +82,8 @@ class ContentMixin:
         if not path:
             return
         try:
-            content = open(path, "r", encoding="utf-8", errors="replace").read()
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                content = handle.read()
         except OSError as exc:
             self._log(f"Lecture impossible : {exc}", "ERR")
             return

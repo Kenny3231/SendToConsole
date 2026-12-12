@@ -2,8 +2,8 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from core import hotkeys as hk                     # noqa: E402
-from core.models import QuickEntry                 # noqa: E402
+from core import hotkeys as hk
+from core.models import QuickEntry
 
 
 def test_format_hotkey():
@@ -100,7 +100,7 @@ class _FakeUser32:
         self.live: dict[int, tuple[int, int]] = {}
         self.calls: list[tuple] = []
 
-    def RegisterHotKey(self, hwnd, hotkey_id, mods, vk):  # noqa: N802
+    def RegisterHotKey(self, hwnd, hotkey_id, mods, vk):
         combo = (mods & ~hk.MOD_NOREPEAT, vk)
         self.calls.append(("reg", hotkey_id, combo))
         if combo in self.refuse or hotkey_id in self.live:
@@ -108,7 +108,7 @@ class _FakeUser32:
         self.live[hotkey_id] = combo
         return True
 
-    def UnregisterHotKey(self, hwnd, hotkey_id):  # noqa: N802
+    def UnregisterHotKey(self, hwnd, hotkey_id):
         self.calls.append(("unreg", hotkey_id))
         return self.live.pop(hotkey_id, None) is not None
 

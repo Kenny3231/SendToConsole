@@ -21,7 +21,6 @@ palette. hotkey_owner() couvre les deux familles pour les conflits.
 from __future__ import annotations
 
 import sys
-from typing import Optional
 
 from PySide6.QtCore import QAbstractNativeEventFilter, QObject, Signal
 
@@ -274,7 +273,7 @@ class HotkeyManager(QObject, QAbstractNativeEventFilter):
 
     @staticmethod
     def is_taken(entries: list[QuickEntry], mods: int, vk: int,
-                 exclude: Optional[QuickEntry] = None) -> Optional[QuickEntry]:
+                 exclude: QuickEntry | None = None) -> QuickEntry | None:
         if mods == 0 or vk == 0:
             return None
         for entry in entries:
@@ -297,7 +296,7 @@ class HotkeyManager(QObject, QAbstractNativeEventFilter):
         return True
 
     # ---------------------------------------------------- boucle d'evenements --
-    def nativeEventFilter(self, event_type, message):  # noqa: N802 (API Qt)
+    def nativeEventFilter(self, event_type, message):
         if not IS_WINDOWS:
             return False, 0
         if event_type != b"windows_generic_MSG":
@@ -321,7 +320,7 @@ class HotkeyManager(QObject, QAbstractNativeEventFilter):
             msg = ctypes.cast(int(message), ctypes.POINTER(MSG)).contents
             if msg.message == WM_HOTKEY:
                 self._dispatch(int(msg.wParam))
-        except Exception:
+        except Exception:  # noqa: BLE001
             # Un filtre d'evenements ne doit jamais faire tomber la boucle Qt.
             return False, 0
 
@@ -347,8 +346,8 @@ class HotkeyManager(QObject, QAbstractNativeEventFilter):
 
 def hotkey_owner(entries: list[QuickEntry],
                  actions: dict[str, tuple[int, int]], mods: int, vk: int, *,
-                 exclude_entry: Optional[QuickEntry] = None,
-                 exclude_action: Optional[str] = None) -> Optional[str]:
+                 exclude_entry: QuickEntry | None = None,
+                 exclude_action: str | None = None) -> str | None:
     """Ce qui utilise deja (mods, vk) - entree ou action -, en clair pour un
     message (« l'entree « X » »), ou None si la combinaison est libre."""
     if mods == 0 or vk == 0:
@@ -382,7 +381,7 @@ _EDITING_HOTKEYS = {
 }
 
 
-def unsafe_hotkey_reason(mods: int, vk: int, hkl: int) -> Optional[str]:
+def unsafe_hotkey_reason(mods: int, vk: int, hkl: int) -> str | None:
     """Pourquoi (mods, vk) ne doit pas devenir un raccourci global, ou None.
 
     - Maj + touche de caractere : la majuscule serait confisquee partout.

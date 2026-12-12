@@ -3,6 +3,28 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [0.7.9] - 2026-12-12
+
+### Modifié
+- Coffre au format 2 : une entrée désactivée le reste. Les v0.7.4 à v0.7.8
+  refusent désormais ce coffre (« mettez SendToConsole à jour ») au lieu de
+  réactiver ses entrées en le réenregistrant. Un coffre au format 1 s'ouvre
+  normalement et passe au format 2 au prochain enregistrement (ou dès
+  l'ouverture s'il contient une entrée désactivée).
+- Plus aucune bulle de notification Windows : les messages restent dans la
+  barre d'état et le journal de l'outil. L'option « Notifications
+  discrètes » disparaît (le titre de la fenêtre cible n'atterrit plus dans
+  l'historique des notifications).
+
+### Corrigé
+- OCR : l'image est encodée hors du thread de l'interface (plus de gel sur
+  une grande capture), une image de plus de 25 mégapixels est refusée, et
+  « Quitter » pendant une reconnaissance attend sa fin au lieu de risquer un
+  plantage.
+
+### Interne
+- La CI vérifie le code avec ruff ; constats existants corrigés.
+
 ## [0.7.8] - 2026-11-17
 
 ### Sécurité

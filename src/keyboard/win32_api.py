@@ -17,7 +17,6 @@ import ctypes
 import time
 from ctypes import wintypes
 from dataclasses import dataclass
-from typing import Optional
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -364,7 +363,7 @@ advapi32.GetSidSubAuthority.restype = ctypes.POINTER(wintypes.DWORD)
 _DENIED = -1
 
 
-def _integrity_of_process(hproc: int) -> Optional[int]:
+def _integrity_of_process(hproc: int) -> int | None:
     """RID du niveau d'integrite (0x2000 moyen, 0x3000 eleve...), _DENIED
     si Windows refuse la lecture du jeton, None si illisible autrement."""
     token = wintypes.HANDLE()
@@ -443,7 +442,7 @@ def release_instance_mutex(name: str) -> None:
 INTEGRITY_HIGH = 0x3000
 
 
-def is_elevated_above_us(hwnd: int) -> Optional[bool]:
+def is_elevated_above_us(hwnd: int) -> bool | None:
     """La fenetre `hwnd` tourne-t-elle a une integrite superieure a l'outil
     (donc SendInput bloque en silence) ?
 
@@ -457,11 +456,11 @@ def is_elevated_above_us(hwnd: int) -> Optional[bool]:
     """
     try:
         return _is_elevated_above_us(hwnd)
-    except Exception:
+    except Exception:  # noqa: BLE001 - simple avertissement, ne leve jamais
         return False
 
 
-def _is_elevated_above_us(hwnd: int) -> Optional[bool]:
+def _is_elevated_above_us(hwnd: int) -> bool | None:
     if not hwnd:
         return False
     own = _integrity_of_process(kernel32.GetCurrentProcess())
@@ -523,12 +522,12 @@ def layout_name(hkl: int) -> str:
     try:
         import locale as _locale
         name = _locale.windows_locale.get(langid)
-    except Exception:
+    except (ImportError, AttributeError):
         name = None
     return f"{name} (0x{langid:04X})" if name else f"0x{langid:04X}"
 
 
-def load_keyboard_layout(klid: str) -> Optional[int]:
+def load_keyboard_layout(klid: str) -> int | None:
     """klid : chaine hexadecimale a 8 chiffres, ex. '0000040C' (francais)."""
     hkl = user32.LoadKeyboardLayoutW(klid, 0x0080)  # KLF_NOTELLSHELL
     return hkl if hkl else None
@@ -542,7 +541,7 @@ def _flush_dead_key(hkl: int) -> None:
     user32.ToUnicodeEx(VK_SPACE, sc, ks, buf, 8, 0, hkl)
 
 
-def translate_char(desired: str, hkl_target: int, hkl_local: int) -> Optional[str]:
+def translate_char(desired: str, hkl_target: int, hkl_local: int) -> str | None:
     """Quel caractere taper localement pour obtenir 'desired' sur la
     disposition cible. Porte TranslateChar du script PowerShell d'origine."""
     if not hkl_target or not hkl_local:

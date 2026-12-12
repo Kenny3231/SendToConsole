@@ -18,8 +18,6 @@ viendra plus tard) :
 
 from __future__ import annotations
 
-from typing import Optional
-
 from . import backend as w32
 from .layouts import KNOWN_LAYOUTS
 
@@ -61,7 +59,7 @@ class LayoutConverter:
     def active(self) -> bool:
         return self.mode != MODE_NONE
 
-    def convert(self, ch: str) -> Optional[str]:
+    def convert(self, ch: str) -> str | None:
         """Caractere a taper localement pour obtenir 'ch' sur la console.
         None si aucune correspondance (l'appelant enverra tel quel et le
         signalera)."""

@@ -9,12 +9,10 @@ en fin d'envoi (sans garantie d'effacement de la memoire Python).
 
 from __future__ import annotations
 
-from typing import Optional
-
 from PySide6.QtGui import QClipboard, QGuiApplication, QImage
 
 
-def read_clipboard_image() -> Optional[QImage]:
+def read_clipboard_image() -> QImage | None:
     """Image du presse-papiers (capture d'ecran), ou None. Lecture seule ;
     l'image est convertie en texte par OCR (core/ocr.py), jamais conservee."""
     clipboard = QGuiApplication.clipboard()

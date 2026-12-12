@@ -8,14 +8,24 @@ son propre master password.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, Optional
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QHBoxLayout,
-    QLabel, QLineEdit, QMessageBox, QPushButton, QSizePolicy, QVBoxLayout,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
 )
 
 from security.local_encrypted import LocalEncryptedProvider
@@ -38,8 +48,8 @@ class MasterPasswordDialog(QDialog):
                  allow_memory_mode: bool = True, parent=None, *,
                  choose_store: bool = False,
                  recent_stores: Iterable[Path] = (),
-                 missing_last: Optional[Path] = None,
-                 current_store: Optional[Path] = None) -> None:
+                 missing_last: Path | None = None,
+                 current_store: Path | None = None) -> None:
         super().__init__(parent)
         self._provider = provider
         self._first_run = first_run
@@ -51,8 +61,8 @@ class MasterPasswordDialog(QDialog):
 
         layout = QVBoxLayout(self)
 
-        store_path: Optional[Path] = getattr(provider, "path", None)
-        self.store_combo: Optional[QComboBox] = None
+        store_path: Path | None = getattr(provider, "path", None)
+        self.store_combo: QComboBox | None = None
         self.missing_label = QLabel(
             "Le dernier coffre utilisé est introuvable (fichier déplacé, "
             "clé USB débranchée ?). « Ouvrir… » pour le retrouver, ou "

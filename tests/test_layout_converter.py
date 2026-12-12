@@ -1,8 +1,7 @@
 import re
 
 from keyboard import backend
-from keyboard.layout_converter import (LayoutConverter, MODE_LAYOUT,
-                                       MODE_NONE)
+from keyboard.layout_converter import MODE_LAYOUT, MODE_NONE, LayoutConverter
 from keyboard.layouts import KNOWN_LAYOUTS
 
 

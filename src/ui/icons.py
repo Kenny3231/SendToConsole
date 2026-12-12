@@ -15,7 +15,12 @@ from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
-    QBrush, QColor, QIcon, QPainter, QPainterPath, QPixmap,
+    QBrush,
+    QColor,
+    QIcon,
+    QPainter,
+    QPainterPath,
+    QPixmap,
 )
 
 #: Tailles fournies : Windows pioche celle qui lui convient selon le contexte
@@ -100,7 +105,7 @@ def gear_icon(color: str, size: int = 20) -> QIcon:
     hub = size * 0.15
 
     path = QPainterPath()
-    from math import cos, sin, pi
+    from math import cos, pi, sin
     steps = teeth * 2
     for index in range(steps + 1):
         # Une dent sur deux : on alterne rayon extérieur et rayon intérieur.

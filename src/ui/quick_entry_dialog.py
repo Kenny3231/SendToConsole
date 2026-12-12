@@ -2,25 +2,31 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
-    QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
-    QLabel, QLineEdit, QMessageBox, QPushButton, QWidget,
+    QCheckBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QWidget,
 )
 
 from core.hotkeys import format_hotkey, hotkey_owner, unsafe_hotkey_reason
-from keyboard import backend as w32
 from core.models import QuickEntry
+from keyboard import backend as w32
 from ui.hotkey_edit import HotkeyEdit
 from ui.theme import mark_secondary
 
 
 class QuickEntryDialog(QDialog):
     def __init__(self, existing: list[QuickEntry],
-                 entry: Optional[QuickEntry] = None, parent=None,
-                 reserved: Optional[dict[str, tuple[int, int]]] = None) -> None:
+                 entry: QuickEntry | None = None, parent=None,
+                 reserved: dict[str, tuple[int, int]] | None = None) -> None:
         super().__init__(parent)
         self._existing = existing
         self._entry = entry

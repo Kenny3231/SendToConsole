@@ -9,22 +9,25 @@ lors du decoupage de la v0.7.2.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog,
-    QFileDialog, QMessageBox,
+    QFileDialog,
+    QMessageBox,
 )
 
-from security.local_encrypted import (
-    LocalEncryptedProvider, redirected_store_path)
-from security.provider import (
-    SecretProvider, SecretProviderError, StoreChangedError)
+from security.local_encrypted import LocalEncryptedProvider, redirected_store_path
+from security.provider import SecretProvider, SecretProviderError, StoreChangedError
 from ui.master_password_dialog import STORE_FILTER
 from ui.store_history import (
-    LAST_KEY, recent_stores, remember_store, same_path, with_store_suffix)
+    LAST_KEY,
+    recent_stores,
+    remember_store,
+    same_path,
+    with_store_suffix,
+)
 
 
 class StorageMixin:
@@ -124,7 +127,7 @@ class StorageMixin:
         return True
 
     def _switch_store(self, parent_dialog=None,
-                      preselect: Optional[Path] = None) -> None:
+                      preselect: Path | None = None) -> None:
         """Ouvre un autre coffre (existant ou nouveau) et l'utilise. Depuis
         le mode sans enregistrement, les entrées de la session y sont
         ajoutées."""

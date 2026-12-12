@@ -208,7 +208,7 @@ def test_save_fsyncs_and_restricts_acl_before_replace(store, monkeypatch):
 def test_saved_store_has_protected_acl_and_stays_usable(store):
     _fresh(store).save([QuickEntry(label="a", text=SECRET)])
     out = subprocess.run(["icacls", str(store)], capture_output=True,
-                         text=True, errors="replace").stdout
+                         text=True, errors="replace", check=False).stdout
     assert "(I)" not in out            # plus aucun droit herite
     q = LocalEncryptedProvider(store)  # toujours lisible par nous
     q.unlock("master")
@@ -313,7 +313,7 @@ def test_reset_removes_stale_random_tmp_files(store):
 
 def _icacls(path):
     return subprocess.run(["icacls", str(path)], capture_output=True,
-                          text=True, errors="replace").stdout
+                          text=True, errors="replace", check=False).stdout
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="ACL NTFS")
@@ -321,7 +321,7 @@ def test_unlock_hardens_store_that_kept_inherited_acl(store):
     """Coffre existant jamais reecrit (ou migre par copie) : l'ouverture
     suffit a retirer les droits herites."""
     _fresh(store)
-    subprocess.run(["icacls", str(store), "/reset"], capture_output=True)
+    subprocess.run(["icacls", str(store), "/reset"], capture_output=True, check=False)
     assert "(I)" in _icacls(store)
     p = LocalEncryptedProvider(store)
     p.unlock("master")
@@ -340,7 +340,7 @@ def _acl_sids(path):
     env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
     env["STC_P"] = str(path)
     result = subprocess.run(["powershell", "-NoProfile", "-Command", cmd],
-                            capture_output=True, text=True, env=env)
+                            capture_output=True, text=True, env=env, check=False)
     assert result.returncode == 0, result.stderr
     return set(result.stdout.split())
 
@@ -387,7 +387,7 @@ def test_own_successive_saves_are_not_a_conflict(store):
 def test_overwrite_refused_when_vault_unreadable(store):
     """Fichier d'une version plus recente (ou altere) : ne jamais l'ecraser."""
     p = _fresh(store)
-    store.write_text('{"version": 2, "autre": "format"}', encoding="utf-8")
+    store.write_text('{"version": 3, "autre": "format"}', encoding="utf-8")
     with pytest.raises(SecretProviderError):
         p.save([])
     with pytest.raises(SecretProviderError):
@@ -411,7 +411,7 @@ def test_newer_format_refused_at_unlock_and_never_downgraded(store):
     p = _fresh(store)
     p.save([])
     doc = json.loads(store.read_text(encoding="utf-8"))
-    doc["version"] = 2
+    doc["version"] = 3
     store.write_text(json.dumps(doc), encoding="utf-8")
     with pytest.raises(SecretProviderError, match="format"):
         LocalEncryptedProvider(store).unlock("master")
@@ -419,4 +419,47 @@ def test_newer_format_refused_at_unlock_and_never_downgraded(store):
         p.save([])                          # conflit
     with pytest.raises(SecretProviderError):
         p.accept_external_change()          # jamais d'ecrasement
+    assert json.loads(store.read_text(encoding="utf-8"))["version"] == 3
+
+
+# ------------------------------------------------- format 2 (v0.7.9) --
+def _as_format_1(store):
+    doc = json.loads(store.read_text(encoding="utf-8"))
+    doc["version"] = 1
+    store.write_text(json.dumps(doc), encoding="utf-8")
+
+
+def test_format_1_vault_opens_and_is_saved_as_format_2(store):
+    p = _fresh(store)
+    p.save([QuickEntry("a", SECRET)])
+    _as_format_1(store)
+    q = LocalEncryptedProvider(store)
+    q.unlock("master")
+    entries = q.load()
+    assert [e.label for e in entries] == ["a"]
+    assert json.loads(store.read_text(encoding="utf-8"))["version"] == 1
+    q.save(entries)                        # pas un conflit : meme charge
     assert json.loads(store.read_text(encoding="utf-8"))["version"] == 2
+
+
+def test_format_1_vault_with_disabled_entry_is_migrated_at_load(store):
+    """Une v0.7.4 reecrivant ce coffre aurait reactive l'entree."""
+    p = _fresh(store)
+    p.save([QuickEntry("off", SECRET, enabled=False), QuickEntry("on", SECRET)])
+    _as_format_1(store)
+    q = LocalEncryptedProvider(store)
+    q.unlock("master")
+    assert [e.enabled for e in q.load()] == [False, True]
+    assert json.loads(store.read_text(encoding="utf-8"))["version"] == 2
+    q.save(q.load())                       # migration sans faux conflit
+
+
+def test_vault_without_version_field_is_format_1(store):
+    p = _fresh(store)
+    p.save([QuickEntry("a", SECRET)])
+    doc = json.loads(store.read_text(encoding="utf-8"))
+    del doc["version"]
+    store.write_text(json.dumps(doc), encoding="utf-8")
+    q = LocalEncryptedProvider(store)
+    q.unlock("master")
+    assert [e.label for e in q.load()] == ["a"]

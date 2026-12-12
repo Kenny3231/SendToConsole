@@ -32,7 +32,10 @@ jobs:
       - name: Dépendances
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pytest==9.1.1
+          python -m pip install -r requirements.txt pytest==9.1.1 ruff==0.16.9
+
+      - name: Lint (ruff)
+        run: python -m ruff check src tests
 
       # conftest.py force le clavier simulé (STC_SIMULATE=1) et Qt offscreen :
       # aucune vraie frappe n'est envoyée sur la machine de CI.

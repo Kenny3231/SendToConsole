@@ -7,8 +7,14 @@ import pytest
 
 from core.models import QuickEntry
 from ui.store_history import (
-    LAST_KEY, MAX_RECENT, RECENT_KEY, recent_stores, remember_store,
-    same_path, with_store_suffix)
+    LAST_KEY,
+    MAX_RECENT,
+    RECENT_KEY,
+    recent_stores,
+    remember_store,
+    same_path,
+    with_store_suffix,
+)
 
 
 class _Settings:

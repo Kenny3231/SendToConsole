@@ -7,13 +7,18 @@ lors du decoupage de la v0.7.2.
 
 from __future__ import annotations
 
-
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QAbstractItemView,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
     QPushButton,
-    QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
 from keyboard import backend as w32
@@ -220,21 +225,17 @@ class TargetMixin:
         self.capture_btn.setEnabled(True)
         self._capture_window(w32.get_foreground_window())
 
-    def _capture_window(self, hwnd: int, from_hotkey: bool = False) -> bool:
+    def _capture_window(self, hwnd: int) -> bool:
         """Prend `hwnd` comme fenetre de travail et la selectionne dans la
         liste Cible, comme si l'operateur avait clique sa ligne. Commun au
         bouton (apres compte a rebours) et au raccourci global."""
         if not hwnd:
             self._set_status("Capture annulée : aucune fenêtre au premier plan.")
             self._log("Capture annulée (aucune fenêtre au premier plan).", "WARN")
-            self._notify("Capture annulée : aucune fenêtre au premier plan.",
-                         from_hotkey)
             return False
         if w32.belongs_to_process(hwnd, self._own_pid):
             self._set_status("Capture annulée : l'outil était au premier plan.")
             self._log("Capture annulée (fenêtre de l'outil au premier plan).", "WARN")
-            self._notify("Capture annulée : l'outil était au premier plan.",
-                         from_hotkey)
             return False
 
         title = w32.title_of(hwnd) or "(sans titre)"
@@ -254,9 +255,6 @@ class TargetMixin:
                      if "tourne en administrateur" in self._target_elevation
                      else " (administrateur ? frappes peut-être bloquées)")
         self._set_status(f"Cible : {title}{admin}")
-        shown = ("fenêtre capturée" if self._discreet_notifications
-                 else title)
-        self._notify(f"Cible : {shown}{admin}", from_hotkey)
         return True
 
     def _track_foreground(self) -> None:

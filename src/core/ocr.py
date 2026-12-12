@@ -9,9 +9,14 @@ n'est jamais journalise et les erreurs ne portent que le nom de l'exception.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QThread, Signal
+from PySide6.QtGui import QImage
 
 _engine = None
+
+# Au-dela, refus : une capture de console est bien plus petite, et une image
+# geante (plusieurs ecrans 4K) couterait memoire et secondes de calcul.
+MAX_OCR_PIXELS = 25_000_000
 
 
 def recognize(png: bytes) -> str:
@@ -48,18 +53,29 @@ def join_lines(result) -> str:
         for line in lines)
 
 
+def to_png(image: QImage) -> bytes:
+    """Image encodee en PNG (format attendu par RapidOCR)."""
+    data = QByteArray()
+    buffer = QBuffer(data)
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    image.save(buffer, "PNG")
+    buffer.close()
+    return bytes(data.data())
+
+
 class OcrJob(QThread):
-    """Un OCR en arriere-plan. result_ready(texte, erreur) : erreur est vide
-    en cas de succes."""
+    """Un OCR en arriere-plan (encodage PNG compris : rien de long dans le
+    thread GUI). result_ready(texte, erreur) : erreur est vide en cas de
+    succes."""
     result_ready = Signal(str, str)
 
-    def __init__(self, png: bytes, parent=None) -> None:
+    def __init__(self, image: QImage, parent=None) -> None:
         super().__init__(parent)
-        self._png = png
+        self._image = image
 
     def run(self) -> None:
         try:
-            text = recognize(self._png)
+            text = recognize(to_png(self._image))
         except ImportError:
             self.result_ready.emit("", "RapidOCR n'est pas installé")
         except Exception as exc:  # noqa: BLE001 - jamais de texte dans l'erreur
@@ -68,4 +84,4 @@ class OcrJob(QThread):
         else:
             self.result_ready.emit(text, "")
         finally:
-            self._png = b""
+            self._image = QImage()

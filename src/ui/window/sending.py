@@ -8,11 +8,19 @@ lors du decoupage de la v0.7.2.
 
 from __future__ import annotations
 
+import time
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
-    QCheckBox, QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton,
-    QSizePolicy, QSpinBox, QVBoxLayout,
+    QCheckBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QProgressBar,
+    QPushButton,
+    QSizePolicy,
+    QSpinBox,
+    QVBoxLayout,
 )
 
 from keyboard import backend as w32
@@ -119,15 +127,6 @@ class SendingMixin:
         self._restore_delays()
         return bar
 
-    def _notify(self, message: str, from_hotkey: bool = False) -> None:
-        """Retour visible quand l'operateur ne regarde pas l'outil : bulle du
-        tray, via main.py. Depuis un raccourci global, il est dans la console
-        (fenetre cachee OU simplement derriere) ; depuis le bouton, seulement
-        si la fenetre est cachee."""
-        hidden = not self.isVisible() or self.isMinimized()
-        if hidden or (from_hotkey and not self.isActiveWindow()):
-            self.notify.emit(message)
-
     # ============================================================== commun --
     def _build(self, text: str, final_enter: bool, target_hwnd: int,
                skip_comments: bool = False, skip_empty: bool = False):
@@ -232,6 +231,5 @@ class SendingMixin:
         self.del_entry_btn.setEnabled(has_entry)
 
     def _log(self, message: str, level: str = "INFO") -> None:
-        from datetime import datetime
-        stamp = datetime.now().strftime("%H:%M:%S")
+        stamp = time.strftime("%H:%M:%S")      # heure locale
         self.log_edit.appendPlainText(f"[{stamp}] {level:<4} {message}")

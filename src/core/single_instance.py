@@ -19,7 +19,6 @@ import getpass
 import hashlib
 import os
 import sys
-from typing import Optional
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
@@ -33,7 +32,7 @@ def default_server_name() -> str:
     interdit dans un nom de pipe, pas de nom de compte expose."""
     try:
         user = os.environ.get("USERNAME") or getpass.getuser()
-    except Exception:      # getuser() peut lever sans variable d'environnement
+    except (ImportError, KeyError, OSError):   # getuser() sans variable d'env.
         user = "inconnu"
     digest = hashlib.sha256(user.lower().encode("utf-8")).hexdigest()[:16]
     return f"SendToConsole-{digest}"
@@ -44,11 +43,11 @@ class SingleInstance(QObject):
 
     activation_requested = Signal()
 
-    def __init__(self, name: Optional[str] = None,
-                 parent: Optional[QObject] = None) -> None:
+    def __init__(self, name: str | None = None,
+                 parent: QObject | None = None) -> None:
         super().__init__(parent)
         self.name = name or default_server_name()
-        self._server: Optional[QLocalServer] = None
+        self._server: QLocalServer | None = None
         self._owns_mutex = False
 
     def notify_existing(self, timeout_ms: int = 500) -> bool:

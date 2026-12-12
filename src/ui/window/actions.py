@@ -10,19 +10,23 @@ from __future__ import annotations
 import hashlib
 import hmac
 import time
-from typing import Optional
 
-from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QTimer
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QMessageBox,
 )
 
-from core.ocr import OcrJob
 from core.hotkeys import (
-    ACTION_CAPTURE_TARGET, ACTION_LABELS, ACTION_PASTE_CLIPBOARD,
-    ACTION_TOGGLE_PALETTE, format_hotkey, hotkey_owner, unsafe_hotkey_reason,
+    ACTION_CAPTURE_TARGET,
+    ACTION_LABELS,
+    ACTION_PASTE_CLIPBOARD,
+    ACTION_TOGGLE_PALETTE,
+    format_hotkey,
+    hotkey_owner,
+    unsafe_hotkey_reason,
 )
 from core.models import QuickEntry
+from core.ocr import MAX_OCR_PIXELS, OcrJob
 from core.paste import EMPTY_REASON, PastePlan, prepare_paste
 from keyboard import backend as w32
 from ui.ocr_preview_dialog import OcrPreviewDialog
@@ -50,7 +54,7 @@ class ActionsMixin:
             # La fenetre visee est deja relevee, le report est sans risque.
             QTimer.singleShot(0, lambda h=hwnd: self._paste_clipboard(h))
         elif action == ACTION_CAPTURE_TARGET:
-            self._capture_window(hwnd, from_hotkey=True)
+            self._capture_window(hwnd)
         elif action == ACTION_TOGGLE_PALETTE:
             self._toggle_palette()
 
@@ -104,14 +108,13 @@ class ActionsMixin:
         if self._ocr_busy:
             self._refuse_paste("reconnaissance de texte déjà en cours")
             return
-        png = QByteArray()
-        buffer = QBuffer(png)
-        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-        image.save(buffer, "PNG")
+        if image.width() * image.height() > MAX_OCR_PIXELS:
+            self._refuse_paste("image trop grande pour la reconnaissance "
+                               "de texte (capturez seulement la zone utile)")
+            return
         self._ocr_busy = True
         self._log("Collage d'une image : reconnaissance du texte (OCR)…")
-        self._notify("Reconnaissance du texte de l'image…", from_hotkey=True)
-        job = OcrJob(bytes(png.data()), self)
+        job = OcrJob(image, self)
         job.result_ready.connect(
             lambda text, error, h=hwnd: self._on_ocr_done(h, text, error))
         job.finished.connect(job.deleteLater)
@@ -149,7 +152,7 @@ class ActionsMixin:
                            final_enter=False)
         self._quick_send(entry, countdown=0, hwnd=hwnd, restore_focus=True)
 
-    def _ocr_review(self, text: str) -> Optional[str]:
+    def _ocr_review(self, text: str) -> str | None:
         """Apercu editable : le texte corrige, ou None si annule."""
         dialog = OcrPreviewDialog(text, self)
         dialog.show()
@@ -160,10 +163,8 @@ class ActionsMixin:
         return result
 
     def _refuse_paste(self, reason: str) -> None:
-        """Refus visible meme fenetre cachee (bulle du tray) : l'operateur
-        regarde sa console, pas l'outil."""
+        """Refus d'un collage (barre d'etat et journal, jamais de bulle)."""
         self._deny(reason)
-        self._notify(f"Collage refusé : {reason}", from_hotkey=True)
 
     def _confirm_multiline_paste(self, plan: PastePlan, hwnd: int) -> bool:
         """Plusieurs lignes = plusieurs commandes executees (ENTREE apres
@@ -185,7 +186,6 @@ class ActionsMixin:
         self._log(f"Collage de {plan.lines} lignes en attente de confirmation.",
                   "WARN")
         self.status_label.setText(message)
-        self._notify(message, from_hotkey=True)
         return False
 
     def register_app_hotkeys(self) -> None:
@@ -224,7 +224,7 @@ class ActionsMixin:
             edit.capture_started.connect(self.hotkeys.suspend)
             edit.capture_ended.connect(self.hotkeys.resume)
 
-    def set_app_hotkey(self, action: str, mods: int, vk: int) -> Optional[str]:
+    def set_app_hotkey(self, action: str, mods: int, vk: int) -> str | None:
         """Change le raccourci d'une action. Rend None si c'est fait, sinon
         la raison du refus (l'ancien raccourci est alors conserve)."""
         old = self._app_hotkeys.get(action, (0, 0))

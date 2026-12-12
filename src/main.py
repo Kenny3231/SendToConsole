@@ -16,17 +16,24 @@ from pathlib import Path
 from PySide6.QtCore import QSettings
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
-    QApplication, QDialog, QMenu, QMessageBox, QSystemTrayIcon,
+    QApplication,
+    QDialog,
+    QMenu,
+    QMessageBox,
+    QSystemTrayIcon,
 )
 
-from security.local_encrypted import (
-    LocalEncryptedProvider, default_store_path, find_existing_store)
-from security.memory_provider import MemoryProvider
 from core.single_instance import SingleInstance
+from security.local_encrypted import (
+    LocalEncryptedProvider,
+    default_store_path,
+    find_existing_store,
+)
+from security.memory_provider import MemoryProvider
+from ui import icons
 from ui.main_window import APP_TITLE, MainWindow
 from ui.master_password_dialog import MasterPasswordDialog
 from ui.store_history import recent_stores, remember_store
-from ui import icons
 from ui.theme import LIGHT, apply_theme
 
 
@@ -124,7 +131,7 @@ def main() -> int:
         provider, first_run=not provider.exists, choose_store=True,
         recent_stores=recent_stores(settings), missing_last=missing_last)
     # Relance pendant la saisie du master password : on ramene ce dialogue.
-    raise_dialog = lambda: (dialog.raise_(), dialog.activateWindow())  # noqa: E731
+    raise_dialog = lambda: (dialog.raise_(), dialog.activateWindow())
     instance.activation_requested.connect(raise_dialog)
     accepted = dialog.exec() == QDialog.DialogCode.Accepted
     instance.activation_requested.disconnect(raise_dialog)
@@ -162,9 +169,6 @@ def main() -> int:
     else:
         tray = build_tray_icon(app, window)
         tray.show()
-        # Retour des raccourcis globaux quand la fenetre est cachee.
-        window.notify.connect(lambda message: tray.showMessage(
-            APP_TITLE, message, QSystemTrayIcon.MessageIcon.Information, 2500))
 
     return app.exec()
 

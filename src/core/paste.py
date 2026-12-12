@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass, field
-from typing import Optional
 
 #: Au-dela, l'envoi est refuse : taper des dizaines de milliers de
 #: caracteres par raccourci serait long et difficile a interrompre a temps ;
@@ -42,7 +41,7 @@ def _is_forbidden(ch: str) -> bool:
     return category in _INVISIBLE_CATEGORIES
 
 
-def prepare_paste(text: str) -> tuple[Optional[PastePlan], Optional[str]]:
+def prepare_paste(text: str) -> tuple[PastePlan | None, str | None]:
     """(plan, None) si le texte peut etre tape, sinon (None, raison)."""
     if not text or not text.strip():
         return None, EMPTY_REASON

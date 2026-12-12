@@ -4,8 +4,8 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from keyboard import backend, engine              # noqa: E402
-from keyboard.engine import build_tokens          # noqa: E402
+from keyboard import backend, engine
+from keyboard.engine import build_tokens
 
 HKL = 0x040C040C
 TARGET = 1001                                       # fenetre factice, au 1er plan

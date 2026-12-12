@@ -4,8 +4,19 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout, QGroupBox,
-    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFrame,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
 )
 
 from core.hotkeys import ACTION_LABELS, APP_ACTIONS
@@ -21,7 +32,6 @@ class OptionsDialog(QDialog):
     theme_previewed = Signal(str)
     method_changed = Signal(str)
     altgr_with_ctrl_changed = Signal(bool)
-    discreet_notifications_changed = Signal(bool)
     reset_requested = Signal()
     open_folder_requested = Signal()
     open_store_requested = Signal()      # utiliser un autre coffre (ou en créer un)
@@ -35,7 +45,6 @@ class OptionsDialog(QDialog):
                  real_path: str = "",
                  app_hotkeys: dict[str, tuple[int, int]] | None = None,
                  refused_actions: set[str] | None = None,
-                 discreet_notifications: bool = False,
                  parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Options")
@@ -64,19 +73,6 @@ class OptionsDialog(QDialog):
         self.theme_combo.currentIndexChanged.connect(
             lambda _i: self.theme_previewed.emit(self.theme_combo.currentData()))
         appearance_layout.addWidget(self.theme_combo, stretch=1)
-
-        self.discreet_chk = QCheckBox(
-            "Notifications discrètes (sans le titre de la fenêtre cible)")
-        self.discreet_chk.setChecked(discreet_notifications)
-        self.discreet_chk.toggled.connect(
-            self.discreet_notifications_changed.emit)
-        appearance_box.addWidget(self.discreet_chk)
-        discreet_help = QLabel(
-            "Le titre d'une console contient souvent le nom de l'hôte ; "
-            "Windows garde les notifications dans son historique.")
-        discreet_help.setWordWrap(True)
-        discreet_help.setObjectName("hintLabel")
-        appearance_box.addWidget(discreet_help)
         layout.addWidget(appearance)
 
         # --- Methode d'envoi ---

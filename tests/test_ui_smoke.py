@@ -126,8 +126,8 @@ def test_palette_does_not_take_focus(window, qapp):
 
 def test_regression_unmapped_log_shows_count_only(window, monkeypatch):
     """Chemin _build : les caracteres sans correspondance etaient listes."""
-    import ui.window.sending as sending      # module ou _build cherche le nom
     from keyboard.engine import BuildResult
+    from ui.window import sending  # module ou _build cherche le nom
     monkeypatch.setattr(
         sending, "build_tokens",
         lambda text, **kw: BuildResult([("x",)], 1, {"☃", "Ж"}, set()))
@@ -213,12 +213,6 @@ def test_capture_hotkey_uses_window_at_hotkey_time(window):
     assert window._target_hwnd == 1003 and _selected_hwnd(window) == 1003
 
 
-def test_hidden_window_notifies_tray_on_capture(window):
-    got = []
-    window.notify.connect(got.append)
-    window.hide()
-    window._capture_window(1002)
-    assert got and "Connexion Bureau" in got[0]
 
 
 def test_palette_hotkey_toggles_palette(window, qapp):
@@ -232,8 +226,9 @@ def test_palette_hotkey_toggles_palette(window, qapp):
 
 
 def test_set_app_hotkey_persists_and_refuses_conflicts(window, isolated_settings):
-    from core import hotkeys as hk
     from PySide6.QtCore import QSettings
+
+    from core import hotkeys as hk
     combo = (hk.MOD_CONTROL | hk.MOD_ALT, ord("C"))
     assert window.set_app_hotkey(hk.ACTION_CAPTURE_TARGET, *combo) is None
     ini = QSettings(isolated_settings, QSettings.Format.IniFormat)
@@ -313,30 +308,8 @@ def test_regression_hotkey_during_send_pauses_and_is_ignored(window, monkeypatch
     assert paused == [1, 1]
 
 
-def test_button_capture_on_visible_active_window_does_not_notify(window, qapp):
-    got = []
-    window.notify.connect(got.append)
-    window.show()
-    window.activateWindow()
-    qapp.processEvents()
-    if not window.isActiveWindow():
-        pytest.skip("activation de fenetre non geree par ce plugin Qt")
-    window._capture_window(1002)                     # bouton
-    assert got == []
-    window._capture_window(1003, from_hotkey=True)   # raccourci, fenetre active
-    assert got == []
-    window.hide()
 
 
-def test_hotkey_capture_notifies_when_window_is_behind(window, monkeypatch):
-    got = []
-    window.notify.connect(got.append)
-    monkeypatch.setattr(window, "isVisible", lambda: True)
-    monkeypatch.setattr(window, "isActiveWindow", lambda: False)
-    window._capture_window(1002)                     # bouton : pas de bulle
-    assert got == []
-    window._capture_window(1003, from_hotkey=True)   # raccourci : bulle
-    assert got and "Bloc-notes" in got[0]
 
 
 def test_set_app_hotkey_refuses_altgr_character(window):
@@ -350,6 +323,7 @@ def test_set_app_hotkey_refuses_altgr_character(window):
 def test_hotkey_edit_focus_suspends_global_hotkeys(window, qapp):
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QFocusEvent
+
     from ui.hotkey_edit import HotkeyEdit
     edit = HotkeyEdit()
     window._suspend_during_capture(edit)
@@ -413,10 +387,11 @@ def test_regression_reset_then_continue_without_saving(window, tmp_path,
                                                        fast_kdf, monkeypatch):
     """« Continuer sans enregistrer » apres reinitialisation etait ignore :
     le journal annoncait un nouveau master password, stockage verrouille."""
-    from PySide6.QtWidgets import QDialog, QMessageBox
-    from security.local_encrypted import LocalEncryptedProvider
     from PySide6 import QtWidgets as qtw
+    from PySide6.QtWidgets import QDialog, QMessageBox
+
     import ui.master_password_dialog as mpd
+    from security.local_encrypted import LocalEncryptedProvider
 
     store = LocalEncryptedProvider(tmp_path / "entries.enc")
     store.unlock("master")
@@ -494,6 +469,7 @@ def test_regression_failed_move_keeps_previous_path(window, tmp_path,
     """Un echec d'ecriture laissait le coffre pointer sur le nouveau chemin :
     les enregistrements suivants visaient un fichier inexistant."""
     from PySide6 import QtWidgets as qtw
+
     from security.provider import SecretProviderError
     current = _vault(tmp_path / "courant.enc")
     window.provider = current
@@ -572,8 +548,8 @@ def test_regression_palette_no_activate_failure_is_logged(window, monkeypatch):
     window.palette_window._apply_no_activate()      # un seul avertissement
     log = window.log_edit.toPlainText()
     assert log.count("mode « sans focus »") == 1
-    assert "WARN" in [line.split()[1] for line in log.splitlines()
-                      if "sans focus" in line][0]
+    assert "WARN" in next(line.split()[1] for line in log.splitlines()
+                          if "sans focus" in line)
 
 
 def test_palette_no_activate_success_is_silent(window, monkeypatch):
@@ -592,8 +568,8 @@ def test_set_no_activate_style_on_real_hidden_window():
     effet sur le focus ni le clavier) : le style est pose ET relu."""
     import ctypes
     from ctypes import wintypes
-    from ui.palette import (
-        GWL_EXSTYLE, WS_EX_NOACTIVATE, set_no_activate_style)
+
+    from ui.palette import GWL_EXSTYLE, WS_EX_NOACTIVATE, set_no_activate_style
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.CreateWindowExW.argtypes = (
         wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
@@ -627,16 +603,16 @@ def test_set_no_activate_style_reports_failure_on_invalid_window():
 def paste(window, qapp, monkeypatch):
     """Presse-papiers simule + capture de l'envoi (aucune vraie frappe).
     L'action est differee (QTimer) : on laisse tourner la boucle Qt."""
+    from PySide6.QtCore import QElapsedTimer
+
     import ui.clipboard as clip
     from core.hotkeys import ACTION_PASTE_CLIPBOARD
-    from PySide6.QtCore import QElapsedTimer
-    state = {"text": "", "image": None, "starts": [], "notes": []}
+    state = {"text": "", "image": None, "starts": []}
     monkeypatch.setattr(clip, "read_clipboard_text", lambda: state["text"])
     monkeypatch.setattr(clip, "read_clipboard_image", lambda: state["image"])
     monkeypatch.setattr(window.controller, "start",
                         lambda tokens, hkl, hwnd, **kw: state["starts"].append(
                             (tokens, hwnd, kw)))
-    window.notify.connect(state["notes"].append)
 
     def press(text, hwnd=1001):
         state["text"] = text
@@ -665,7 +641,7 @@ def test_paste_single_line_types_into_window_under_hotkey(window, paste):
 
 def test_paste_multiline_needs_second_press(window, paste):
     assert paste("ls -la\r\nwhoami\r\n") == []          # 1er appui : avertit
-    assert "2 lignes à coller" in paste.state["notes"][-1]
+    assert "2 lignes à coller" in window.status_label.text()
     starts = paste("ls -la\r\nwhoami\r\n")               # 2e appui : tape
     assert len(starts) == 1
     assert _typed(starts[0][0]) == "ls -la<enter>whoami"
@@ -685,7 +661,7 @@ def test_regression_paste_trailing_blank_line_not_executed(window, paste):
 
 
 @pytest.mark.parametrize("bad", ["\x04", "\x1b:!sh", "a\x1cb", "a\x85b",
-                                 "a b", "pa​ss", "‮txt"])
+                                 "a\u2028b", "pa\u200bss", "\u202etxt"])
 def test_regression_paste_refuses_control_and_invisible_chars(window, paste, bad):
     """Ils devenaient de vraies touches (Ctrl+D, Echap) ou des ENTREE."""
     assert paste(f"root{bad}") == []
@@ -710,10 +686,6 @@ def test_paste_refuses_empty_clipboard_after_retry(window, paste):
     assert "presse-papiers vide" in window.log_edit.toPlainText()
 
 
-def test_paste_refusal_notifies_tray_when_window_hidden(window, paste):
-    window.hide()
-    paste("")
-    assert any("Collage refusé" in n for n in paste.state["notes"])
 
 
 def test_paste_refuses_oversized_clipboard(window, paste):
@@ -726,8 +698,9 @@ def test_paste_refuses_oversized_clipboard(window, paste):
 @pytest.fixture
 def ocr_paste(window, paste, monkeypatch):
     """Image au presse-papiers, faux moteur OCR, apercu simule."""
-    import core.ocr as ocr
     from PySide6.QtGui import QImage
+
+    from core import ocr
     paste.state["image"] = QImage(8, 8, QImage.Format.Format_RGB32)
     paste.state["ocr"] = "show version"
     paste.state["error"] = None
@@ -797,6 +770,25 @@ def test_paste_image_refused_while_ocr_busy(window, ocr_paste):
     assert "déjà en cours" in window.log_edit.toPlainText()
 
 
+def test_paste_image_too_large_is_refused(window, ocr_paste, monkeypatch):
+    monkeypatch.setattr("ui.window.actions.MAX_OCR_PIXELS", 63)   # 8x8 = 64
+    assert ocr_paste("") == []
+    assert ocr_paste.state["reviewed"] == [] and window._ocr_busy is False
+    assert "trop grande" in window.log_edit.toPlainText()
+
+
+def test_shutdown_waits_for_running_ocr(window):
+    """Detruire un QThread actif a la fermeture fait planter l'outil."""
+    waited = []
+
+    class Job:
+        def wait(self):
+            waited.append(True)
+    window._ocr_job = Job()
+    window.shutdown()
+    assert waited == [True]
+
+
 def test_paste_image_never_logs_recognized_text(window, ocr_paste):
     ocr_paste.state["ocr"] = "MotDePasse-Secret!42"
     ocr_paste("")
@@ -823,6 +815,7 @@ def w32_backend():
 def test_paste_hotkey_is_first_in_options_and_persists(window, qapp,
                                                        isolated_settings):
     from PySide6.QtWidgets import QLabel
+
     from core.hotkeys import ACTION_PASTE_CLIPBOARD, APP_ACTIONS
     from ui.options_dialog import OptionsDialog
     assert APP_ACTIONS[0] == ACTION_PASTE_CLIPBOARD
@@ -864,12 +857,11 @@ def test_regression_entry_hotkey_never_falls_back_to_another_window(
     fenetre au premier plan) : la frappe partait dans la derniere fenetre de
     travail, que l'operateur ne regardait pas. Refus + bulle, comme Coller."""
     from keyboard import backend
-    starts, notes = [], []
+    starts = []
     monkeypatch.setattr(window.controller, "start",
                         lambda *a, **k: starts.append(a))
     monkeypatch.setattr(backend, "belongs_to_process",
                         lambda hwnd, pid: hwnd == 4242)
-    window.notify.connect(notes.append)
     window._last_foreground = 1002
     entry = QuickEntry(label="root", text="secret")
     window._on_hotkey(entry, 4242)      # l'outil a le focus
@@ -898,15 +890,6 @@ def test_palette_click_keeps_fallback_to_last_window(window, monkeypatch):
 
 
 # ------------------------------------------------------------ v0.7.4 --
-def test_discreet_notification_hides_target_title(window):
-    """Le titre (souvent le nom d'hote) restait dans l'historique Windows."""
-    got = []
-    window.notify.connect(got.append)
-    window.hide()
-    window._apply_discreet_notifications(True)
-    window._capture_window(1002)
-    assert got and "Connexion Bureau" not in got[0]
-    assert window._settings.value("ui/discreet_notifications", type=bool)
 
 
 def test_legacy_unsafe_action_hotkey_not_registered_at_startup(window):

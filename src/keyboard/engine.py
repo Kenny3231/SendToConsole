@@ -14,8 +14,8 @@ importable et testable hors Windows - voir backend.py.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 from . import backend as w32
 
@@ -23,7 +23,7 @@ from . import backend as w32
 @dataclass
 class Token:
     kind: str          # 'char' | 'enter' | 'tab'
-    ch: Optional[str]
+    ch: str | None
     alt_gr: bool
     delay_ms: int
     line: int
@@ -45,9 +45,9 @@ def build_tokens(
     skip_empty: bool = False,
     final_enter: bool = True,
     convert: bool = False,
-    convert_fn: Optional[Callable[[str], Optional[str]]] = None,
+    convert_fn: Callable[[str], str | None] | None = None,
     hkl_local: int = 0,
-) -> Optional[BuildResult]:
+) -> BuildResult | None:
     lines = text.splitlines()
     if skip_comments:
         lines = [l for l in lines if not l.strip().startswith(("#", ";"))]
@@ -157,7 +157,7 @@ def send_token(token: Token, hkl_target: int, allow_unicode: bool = True,
 def send_all_blocking(
     tokens: list[Token],
     hkl_target: int,
-    on_progress: Optional[Callable[[int, int], None]] = None,
+    on_progress: Callable[[int, int], None] | None = None,
 ) -> None:
     """Envoi sequentiel bloquant - reserve au test CLI (cli_test.py)."""
     reset_diagnostics()

@@ -23,6 +23,7 @@ def test_every_function_exported_by_backend_exists_in_both_branches():
     branche factice, avec les memes parametres."""
     import ast
     from pathlib import Path
+
     from keyboard import backend
 
     source = Path(backend.__file__).read_text(encoding="utf-8")

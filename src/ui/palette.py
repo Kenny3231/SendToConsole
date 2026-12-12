@@ -19,17 +19,22 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import (
-    QPoint, QRect, QRectF, QSettings, Qt, QTimer, Signal)
+from PySide6.QtCore import QPoint, QRect, QRectF, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QCursor, QMouseEvent, QPainter, QPen
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
-    QVBoxLayout, QWidget,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
 )
 
 from core.hotkeys import format_hotkey
-from ui import theme
 from core.models import QuickEntry
+from ui import theme
 
 GWL_EXSTYLE = -20
 WS_EX_NOACTIVATE = 0x08000000
@@ -62,7 +67,7 @@ class DragHandle(QFrame):
     close_requested = Signal()
     orientation_toggled = Signal()
 
-    def __init__(self, parent: "QuickPalette") -> None:
+    def __init__(self, parent: QuickPalette) -> None:
         super().__init__(parent)
         self.setObjectName("paletteHandle")
         self._palette_window = parent

@@ -4,7 +4,7 @@ local_encrypted.py - Stockage local chiffre des entrees d'envoi rapide.
 Format du fichier (JSON en clair pour l'entete, charge utile chiffree) :
 
     {
-      "version": 1,
+      "version": 2,
       "kdf": "pbkdf2-sha256",
       "iterations": 600000,
       "salt": "<base64>",
@@ -25,7 +25,6 @@ import os
 import sys
 import tempfile
 from pathlib import Path, PureWindowsPath
-from typing import Optional
 
 from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives import hashes
@@ -35,7 +34,11 @@ from core.models import QuickEntry
 from security.file_acl import restrict_to_current_user
 from security.provider import SecretProvider, SecretProviderError, StoreChangedError
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
+# Formats lus. Le 1 n'a pas de champ `enabled` fiable (absent = active) : une
+# v0.7.4 a v0.7.8 refuse le format 2 au lieu de reactiver en silence les
+# entrees desactivees en reecrivant le coffre.
+READABLE_VERSIONS = (1, 2)
 # Cout volontairement eleve : le fichier est sur disque, une attaque hors
 # ligne est le scenario a rendre couteux.
 PBKDF2_ITERATIONS = 600_000
@@ -158,7 +161,7 @@ def legacy_store_candidates() -> list[Path]:
     return unique
 
 
-def find_existing_store(preferred: Path) -> Optional[Path]:
+def find_existing_store(preferred: Path) -> Path | None:
     """Premier emplacement contenant reellement un fichier de stockage."""
     if preferred.exists():
         return preferred
@@ -171,7 +174,7 @@ def find_existing_store(preferred: Path) -> Optional[Path]:
     return None
 
 
-def redirected_store_paths(path: "Path | str") -> list[PureWindowsPath]:
+def redirected_store_paths(path: Path | str) -> list[PureWindowsPath]:
     """Toutes les redirections possibles pour ce chemin (voir ci-dessous)."""
     appdata = os.environ.get("APPDATA")
     if not appdata:
@@ -187,7 +190,7 @@ def redirected_store_paths(path: "Path | str") -> list[PureWindowsPath]:
             for root in _store_package_roots()]
 
 
-def redirected_store_path(path: "Path | str") -> Optional[PureWindowsPath]:
+def redirected_store_path(path: Path | str) -> PureWindowsPath | None:
     """Emplacement REEL du fichier quand Windows virtualise les ecritures.
 
     Le Python du Microsoft Store tourne dans un conteneur d'application :
@@ -288,7 +291,7 @@ class LocalEncryptedProvider(SecretProvider):
             payload = raw["payload"].encode("ascii")
             # Fichiers anterieurs sans le champ : cout historique.
             iterations = raw.get("iterations", LEGACY_PBKDF2_ITERATIONS)
-            version = raw.get("version", FORMAT_VERSION)
+            version = raw.get("version", 1)
         except PermissionError as exc:
             raise SecretProviderError(
                 f"Accès refusé au fichier de stockage ({self.path}). Il a "
@@ -305,7 +308,7 @@ class LocalEncryptedProvider(SecretProvider):
             raise SecretProviderError(
                 f"Fichier de stockage illisible : {exc}") from exc
 
-        if version != FORMAT_VERSION:
+        if version not in READABLE_VERSIONS:
             raise SecretProviderError(
                 f"Fichier de stockage au format {version!r}, inconnu de cette "
                 f"version de l'outil (format {FORMAT_VERSION}) : mettez "
@@ -383,6 +386,13 @@ class LocalEncryptedProvider(SecretProvider):
             raise SecretProviderError(
                 "Contenu du stockage invalide (format inattendu).")
         self._seen_payload = raw["payload"]
+        if raw.get("version", 1) == 1 and not all(e.enabled for e in result):
+            # Migration : entrees desactivees dans un coffre au format 1
+            # (v0.7.5 a v0.7.8) ; une ancienne version les reactiverait.
+            try:
+                self._write(result, self.path, exclusive=False)
+            except SecretProviderError:
+                pass    # best-effort : le prochain enregistrement migrera
         return result
 
     def accept_external_change(self) -> None:
@@ -410,13 +420,13 @@ class LocalEncryptedProvider(SecretProvider):
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
             payload = raw["payload"]
-            version = raw.get("version", FORMAT_VERSION)
+            version = raw.get("version", 1)
         except FileNotFoundError:
             return None
         except (json.JSONDecodeError, KeyError, TypeError, AttributeError,
                 UnicodeDecodeError):
             return ""
-        if version != FORMAT_VERSION or not isinstance(payload, str):
+        if version not in READABLE_VERSIONS or not isinstance(payload, str):
             return ""
         return payload
 

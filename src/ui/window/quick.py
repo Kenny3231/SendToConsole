@@ -7,13 +7,18 @@ lors du decoupage de la v0.7.2.
 
 from __future__ import annotations
 
-from typing import Optional
-
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
-    QAbstractItemView, QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
-    QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget,
+    QAbstractItemView,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
 from core.hotkeys import format_hotkey, unsafe_hotkey_reason
@@ -191,7 +196,7 @@ class QuickSendMixin:
                     self.quick_table.blockSignals(False)
                 return
 
-    def _selected_entry(self) -> Optional[QuickEntry]:
+    def _selected_entry(self) -> QuickEntry | None:
         rows = self.quick_table.selectionModel().selectedRows()
         if not rows:
             return None
@@ -258,7 +263,6 @@ class QuickSendMixin:
             # dans une fenetre que l'operateur ne regarde pas.
             reason = "raccourci pressé hors d'une fenêtre cible"
             self._deny(reason)
-            self._notify(f"Envoi rapide refusé : {reason}", from_hotkey=True)
             return
         self._quick_send(entry, countdown=0, hwnd=hwnd)
 

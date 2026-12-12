@@ -53,7 +53,7 @@ class QuickEntry:
         }
 
     @staticmethod
-    def from_dict(data: dict[str, Any]) -> "QuickEntry":
+    def from_dict(data: dict[str, Any]) -> QuickEntry:
         return QuickEntry(
             label=data.get("label", "(sans nom)"),
             text=data.get("text", ""),

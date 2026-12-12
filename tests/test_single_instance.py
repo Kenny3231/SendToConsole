@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtNetwork")
 
-from core.single_instance import SingleInstance, default_server_name  # noqa: E402
+from core.single_instance import SingleInstance, default_server_name
 
 
 @pytest.fixture

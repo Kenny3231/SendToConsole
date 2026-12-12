@@ -144,11 +144,11 @@ class InjectController(QObject):
 
     # ------------------------------------------------------------ interne --
     def _begin_sending(self) -> None:
-        if self._force_foreground:
-            if not w32.force_foreground(self._target_hwnd):
-                self._set_state("idle")
-                self.failed.emit("Activation de la fenêtre cible impossible.")
-                return
+        if (self._force_foreground
+                and not w32.force_foreground(self._target_hwnd)):
+            self._set_state("idle")
+            self.failed.emit("Activation de la fenêtre cible impossible.")
+            return
 
         # Quand l'envoi vient d'un raccourci global, l'operateur tient encore
         # Alt ou Ctrl : sans ce relachement, chaque lettre tapee ensuite est

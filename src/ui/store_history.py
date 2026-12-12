@@ -17,7 +17,7 @@ MAX_RECENT = 8
 STORE_SUFFIX = ".enc"
 
 
-def same_path(a: "Path | str", b: "Path | str") -> bool:
+def same_path(a: Path | str, b: Path | str) -> bool:
     """Égalité de chemins façon Windows (casse et séparateurs ignorés)."""
     return (os.path.normcase(os.path.abspath(str(a)))
             == os.path.normcase(os.path.abspath(str(b))))

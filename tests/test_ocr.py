@@ -1,6 +1,8 @@
 """OCR d'une capture (core/ocr.py) : regroupement des lignes et erreurs.
 Le vrai moteur n'est jamais charge ici (lent) : recognize est remplace."""
 
+from PySide6.QtGui import QImage
+
 from core import ocr
 
 
@@ -32,7 +34,7 @@ def _run(monkeypatch, exc=None, text="abc"):
         return text
     monkeypatch.setattr(ocr, "recognize", fake)
     out = []
-    job = ocr.OcrJob(b"png")
+    job = ocr.OcrJob(QImage(4, 4, QImage.Format.Format_RGB32))
     job.result_ready.connect(lambda t, e: out.append((t, e)))
     job.run()                      # appel direct : meme thread, signal direct
     return out[0]
@@ -53,3 +55,8 @@ def test_job_error_never_carries_the_text(monkeypatch, qcore_app):
     text, error = _run(monkeypatch, ValueError("MotDePasse-Secret!42"))
     assert text == "" and "ValueError" in error
     assert "MotDePasse-Secret!42" not in error
+
+
+def test_to_png_encodes_in_the_worker(qcore_app):
+    png = ocr.to_png(QImage(4, 4, QImage.Format.Format_RGB32))
+    assert png.startswith(b"\x89PNG")

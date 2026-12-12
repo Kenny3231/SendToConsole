@@ -12,16 +12,23 @@ Structure reprise du script PowerShell d'origine :
 from __future__ import annotations
 
 import os
-from typing import Optional
 
-from PySide6.QtCore import QSettings, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QSettings, QSize, Qt, QTimer
 from PySide6.QtWidgets import (
-    QLabel, QMainWindow, QPlainTextEdit, QPushButton,
-    QSizePolicy, QTabWidget, QVBoxLayout, QWidget,
+    QLabel,
+    QMainWindow,
+    QPlainTextEdit,
+    QPushButton,
+    QSizePolicy,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
 
 from core.hotkeys import (
-    ACTION_LABELS, APP_ACTIONS, HotkeyManager,
+    ACTION_LABELS,
+    APP_ACTIONS,
+    HotkeyManager,
 )
 from core.inject_controller import InjectController
 from core.models import QuickEntry
@@ -30,18 +37,18 @@ from keyboard.engine import METHOD_SCANCODE
 from keyboard.layout_converter import LayoutConverter
 from security.provider import SecretProvider
 from ui.palette import QuickPalette
-from ui.window.sending import SendingMixin
-from ui.window.storage import StorageMixin
-from ui.window.options import OptionsMixin
-from ui.window.target import TargetMixin
+from ui.theme import LIGHT
+from ui.window.actions import ActionsMixin
 from ui.window.content import ContentMixin
 from ui.window.keyboard_tab import KeyboardTabMixin
+from ui.window.options import OptionsMixin
 from ui.window.quick import QuickSendMixin
-from ui.window.actions import ActionsMixin
-from ui.theme import LIGHT
+from ui.window.sending import SendingMixin
+from ui.window.storage import StorageMixin
+from ui.window.target import TargetMixin
 
 APP_TITLE = "SendToConsole"
-APP_VERSION = "0.7.8"
+APP_VERSION = "0.7.9"
 
 
 
@@ -54,10 +61,7 @@ class MainWindow(SendingMixin,
                  QuickSendMixin,
                  ActionsMixin,
                  QMainWindow):
-    #: Message court pour le tray, quand la fenetre est cachee (main.py).
-    notify = Signal(str)
-
-    def __init__(self, provider: Optional[SecretProvider] = None) -> None:
+    def __init__(self, provider: SecretProvider | None = None) -> None:
         super().__init__()
         self.setWindowTitle(f"{APP_TITLE} v{APP_VERSION}")
         self.resize(920, 780)
@@ -83,8 +87,6 @@ class MainWindow(SendingMixin,
         self._theme = str(self._settings.value("ui/theme", LIGHT))
         self._altgr_with_ctrl = self._settings.value(
             "send/altgr_with_ctrl", True, type=bool)
-        self._discreet_notifications = self._settings.value(
-            "ui/discreet_notifications", False, type=bool)
         # Entrees de la session non enregistrees (conflit reporte, echec) :
         # « Quitter » avertit au lieu de les perdre en silence.
         self._unsaved_changes = False
@@ -122,7 +124,7 @@ class MainWindow(SendingMixin,
         # Collage multi-ligne en attente de confirmation : (empreinte HMAC,
         # hwnd, echeance). Cle aleatoire propre a la session : l'empreinte
         # ne permet pas de retrouver le texte hors de ce processus.
-        self._paste_pending: Optional[tuple[bytes, int, float]] = None
+        self._paste_pending: tuple[bytes, int, float] | None = None
         self._paste_key = os.urandom(32)
         # OCR d'une capture collee : un seul a la fois (de l'OCR a l'apercu).
         self._ocr_busy = False
@@ -244,6 +246,9 @@ class MainWindow(SendingMixin,
         enregistres aupres du système, ne pas les liberer les laisserait
         confisques jusqu'a la fin de la session Windows."""
         self.controller.stop("fermeture")
+        if self._ocr_job is not None:
+            # Detruire un QThread encore actif fait planter l'application.
+            self._ocr_job.wait()
         self.hotkeys.unregister_all(self.entries)
         self.hotkeys.unregister_all_actions()
         self.palette_window.close()
